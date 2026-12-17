@@ -41,10 +41,10 @@ importx <- function() {
     #  mutate(across(ends_with("dte"), dmy)) |>
     mutate(across(is.character, as.factor)) |>
     mutate(across(ends_with("dte"), dmy)) |>
-    mutate(securite = as.factor(ifelse(decisona == "Non" | deciso_nb == "Non",
+    mutate(securite = as.factor(ifelse(decisona == "Non" | decisonb == "Non",
       "Non", "Oui"
     ))) |>
-    mutate(pertinence = as.factor(ifelse(pertinona == "Non" | pertino_nb == "Non",
+    mutate(pertinence = as.factor(ifelse(pertinona == "Non" | pertinonb == "Non",
       "Non", "Oui"
     )))
   bb <- read_ods("datas/evala.ods", sheet = 2, na = nn)
