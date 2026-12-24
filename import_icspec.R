@@ -16,7 +16,7 @@ importx <- function() {
   library(tidyverse)
   library(labelled)
 
-  nn <- c("", "NA", "nk", " ", "NK", "Nk", "Na", "nd")
+  nn <- c("", "NA", "nk", " ", "NK", "Nk", "Na", "nd","na")
   #
   pat <- read_ods("datas/patients.ods", sheet = 1, na = nn) |>
     clean_names() |>

@@ -1,0 +1,502 @@
+---
+subtitle: "Rapport statistique V2.0"
+cache: false
+---
+
+
+```{r}
+#| label: setup
+
+rm(list = ls())
+#
+library("baseph")
+library("tidyverse")
+library("gtsummary")
+ library(ggpubr)
+library("irr")
+library(labelled)
+ library("visdat")
+ library("vcd")
+#
+load("datas/icspec.RData")
+expx <- TRUE
+classeur <- "icspec-v3.ods"
+#
+theme_gtsummary_language(language = "fr", decimal.mark = ",")
+options(OutDec = ",")
+#
+ptest <- list(all_continuous() ~ "t.test", all_categorical() ~ "fisher.test")
+stt <- list(
+  all_continuous() ~ "{mean} ± {sd}",
+  all_categorical() ~ "{n}/{N} ({p}%)"
+)
+
+
+tabph <- function(df){
+  df |> 
+     add_n() |>
+     bold_labels() |>
+       modify_header(label ~ " ") |>
+  add_ci(pattern = "{stat} [{ci}]") 
+}
+```
+
+\bigskip
+
+\begin{notebox}[Attention !]
+Pour toutes les variables binaire (oui/non), seul le code "Oui" est présenté dans la plupart des tableaux.
+\end{notebox}
+
+# Validation de la population
+
+## Données manquantes
+
+### Patients
+
+```{r}
+#| label: fig-manqp
+#| fig-cap: Données manquantes - Patients
+#| fig-asp: 1
+
+
+vis_dat(pat[,-1],
+         sort_type = FALSE,
+          warn_large_data = FALSE) +
+  labs(title = "Données manquantes") +
+    theme(
+    legend.position = "bottom",
+    axis.text.x = element_text(angle = 70, vjust =0, hjust=0)
+  )
+```
+ 
+Pour les patients 37, 61,68,73 & 79 aucune donnée n'est disponibles.
+
+### Évaluateurs
+
+```{r}
+#| label: fig-manqa
+#| fig-cap: Données manquantes - Évaluation
+#| fig-asp: 1
+
+
+vis_dat(eval[,-1],
+         sort_type = FALSE,
+          warn_large_data = FALSE) +
+  labs(title = "Données manquantes") +
+    theme(
+    legend.position = "bottom",
+    axis.text.x = element_text(angle = 70, vjust =0, hjust=0)
+  )
+```
+ 
+Les données concernant les médicaments sont mal remplies. 
+
+
+# Description de la population à l'admission
+
+L'échantillon comporte `r nrow(pat)` cas. pour  `r nrow(eval)` décisions évaluées par l' examinateur A  mais seulement `r nrow(eval) -17`par l' examinateur B. 
+
+```{r}
+#| label: tbl-clin
+#| tbl-cap: État clinique à l'admission
+
+pat |> 
+  dplyr::select(sex, age, pas:fevgclass, iccause:idmon) |> 
+  tbl_summary(missing = "no") |>
+tabph() |>
+  pexptabph(exp = expx, nomfich = classeur , nomsheet = "clin", lg = TRUE)
+```
+
+
+```{r}
+#| label: fig-pyrpat
+#| fig-cap: Pyramide des âges
+
+pat |> 
+  ## Recodage de pat$age en pat$age_rec
+mutate('Âge' = cut(age,
+  include.lowest = TRUE,
+  right = FALSE,
+  dig.lab = 4,
+  breaks = c(0, 40, 60, 80, 200),
+  labels = c("< 40 ans", "41-60 ans", "61-80 ans","81 ans et plus")
+)) |> 
+apyramid::age_pyramid('Âge', sex,
+                      show_midpoint = FALSE) +  
+  theme_minimal() +
+    labs(
+    title = "Pyramide des âges",
+    x = "Âge"
+  ) +
+  theme_light() +
+  scale_y_continuous(labels =   c("Féminin","Masculin"), breaks = c(-18,20)) +
+    scale_fill_discrete(c("pink", "lightblue")) +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    plot.subtitle = element_text(size = 12),
+    axis.text.x = element_text(size = 12),
+    axis.title.y = element_blank(),
+    axis.title.x = element_blank(),
+    axis.text.y = element_text(size = 12),
+    legend.position = "none"
+  )
+```
+
+```{r}
+#| label: tbl-trait
+#| tbl-cap: traitements à l'admission
+
+pat |> 
+  dplyr::select(iecaraon:diureton,furosemide:hydrothiazon) |> 
+  tbl_summary(missing = "no") |>
+tabph() |>
+  pexptabph(exp = expx, nomfich = classeur , nomsheet = "ttadm", lg = TRUE)
+```
+
+## Décisions prises
+
+```{r}
+#| label: tbl-decisions
+#| tbl-cap: Décisions prises par l'IDE
+
+eval |> 
+  dplyr::select(actionon:hospiton) |> 
+  tbl_summary(missing = "no",
+              value = list(actionon = "Oui",
+                           appelon = "Oui",
+                           biolsupon = "Oui",
+                           inhibcorton = "Oui",
+                           iecchgton = "Oui",
+                           medtrton = "Oui",
+                           semiurgon = "Oui"
+                           )) |>
+tabph() |>
+  pexptabph(exp = expx, nomfich = classeur , nomsheet = "decisions", lg = TRUE)
+```
+
+
+
+# Critère principal 
+
+
+Ce tableau présente le nombre de cas où le relecteur a noté un problème.
+
+```{r}
+#| label: tbl-eval1
+#| tbl-cap: Avis des évaluateurs
+
+eval |> 
+  dplyr::select(decisona:pertinonb) |> 
+  tbl_summary(missing = "no",
+              value = list(decisona = "Non",
+                           pertinona = "Non",
+                           decisonb = "Non",
+                           pertinonb = "Non"
+                           )) |>
+tabph() |>
+  pexptabph(exp = expx, nomfich = classeur , nomsheet = "avis", lg = TRUE)
+
+```
+
+## Concordance entre les deux relecteurs
+
+```{r}
+#| label: tbl-eval2secu
+#| tbl-cap: Concordance des avis des évaluateurs - sécurité
+
+eval |> 
+  tbl_cross(decisona,decisonb, 
+            missing = "no") |> 
+add_p() |>
+  bold_labels() |>
+  bold_p() |> 
+  pexptabph(exp = expx, nomfich = classeur ,
+            nomsheet = "eval2secu", lg = TRUE)
+
+zz <- table(eval$decisona,eval$decisonb)
+kk <- round((100*zz[1,1]+zz[2,2])/sum(zz),1)
+```
+
+Le score de concordance entre les deux relecteurs est de
+`r kk` % pour la sécurité des décisions.
+
+```{r}
+#| label: tbl-eval2perti
+#| tbl-cap: Concordance des avis des évaluateurs - pertinence
+
+eval |> 
+  tbl_cross(pertinona,pertinonb, 
+            missing = "no") |> 
+add_p() |>
+  bold_labels() |>
+  bold_p() |> 
+  pexptabph(exp = expx, nomfich = classeur , 
+            nomsheet = "eval2perti", lg = FALSE)
+
+zz <- table(eval$pertinona,eval$pertinonb)
+kk <- round((100*zz[1,1]+zz[2,2])/sum(zz),1)
+```
+
+Le score de concordance entre les deux relecteurs est de `r kk` % pour la pertinence des décisions.
+
+## Décisions prises & problème de sécurité
+
+On regarde dans toutes les décisions prises lesquelles semblent liées avec un problème de sécurité noté par au moins un des relecteur. Aucune décision ne semble être plus problématique que les autres. 
+
+```{r}
+#| label: tbl-factsecu
+#| tbl-cap: Décisions prises & problème de sécurité
+
+eval |> 
+  dplyr::select(actionon:hospiton, securite) |> 
+  janitor::remove_constant(na.rm = TRUE) |> 
+  tbl_summary(missing = "no",
+              by = securite) |>
+    modify_spanning_header(c("stat_1", "stat_2") ~ "**Accord sur la sécurité**") |>
+  add_p(test = ptest) |> 
+  bold_p() |> 
+tabph() |>
+  gexptabph(exp = expx, nomfich = classeur , nomsheet = "factsecu")
+
+```
+
+
+## Pertinence des décisions prises par l'IDE
+
+Il y a plus de désaccord quand une action est entreprise que lorsqu'il n'y en a pas. L'appel téléphonique est un gros point de désaccord  et paraît souvent inutile aux médecins évaluateurs. Les modifications de traitement par l'IDE sont rares &  donc les résultats (ns) à prendre avec précaution. Même précaution pour l'orientation vers un médecin traitant. 
+
+```{r}
+#| label: tbl-factperti
+#| tbl-cap: Décisions prises & pertinence
+
+eval |> 
+  dplyr::select(actionon:hospiton, pertinence) |> 
+  janitor::remove_constant(na.rm = TRUE) |> 
+  tbl_summary(missing = "no",
+              by = pertinence) |>
+    modify_spanning_header(c("stat_1", "stat_2") ~ "**Accord sur la pertinence**") |>
+  add_p(test = ptest) |> 
+  add_overall() |> 
+  bold_p() |> 
+tabph() |>
+  gexptabph(exp = expx, nomfich = classeur , nomsheet = "factperti")
+
+```
+
+
+# Pertinence des décisions selon le patient
+
+Vu le très faible nombre de désaccord touchant la sécurité du patient
+aucune analyse ne sera faite sur ce critère. 
+
+L'état clinique du patient, les pathologies associées ou les traitements reçus ne semblent influer sur les désaccords entre l'IDE & les médecins évaluateurs.  
+
+```{r}
+#| label: decipat-prepa
+
+tt <-  left_join(pat, eval, by = "id") |>
+    drop_na(pas, pertinence) |> 
+  dplyr::select(!ends_with("dte")) |> 
+  janitor::remove_constant(na.rm = TRUE) 
+```
+
+## Clinique
+
+```{r}
+#| label: tbl-perticlin
+#| tbl-cap: pertinence de l'action de l'IDE selon la clinique
+
+tt |> 
+  dplyr::select(sex:fevgclass, pertinence) |> 
+  janitor::remove_constant(na.rm = TRUE) |> 
+  tbl_summary(missing = "no",
+              by = pertinence) |>
+  modify_spanning_header(c("stat_1", "stat_2") ~ "**Accord sur la pertinence**") |>
+  add_p() |> 
+  add_overall() |> 
+  bold_p() |> 
+tabph() |>
+  gexptabph(exp = expx, nomfich = classeur , nomsheet = "clinperti")
+
+```
+
+## Pathologies associées
+
+```{r}
+#| label: tbl-pertipatho
+#| tbl-cap: pertinence de l'action de l'IDE selon la clinique
+
+tt |> 
+  dplyr::select(iccause:idmon, pertinence) |> 
+  janitor::remove_constant(na.rm = TRUE) |> 
+  tbl_summary(missing = "no",
+              by = pertinence) |>
+  modify_spanning_header(c("stat_1", "stat_2") ~ "**Accord sur la pertinence**") |>
+  add_n() |> 
+  add_p() |>
+  add_overall() |> 
+  bold_labels() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur , nomsheet = "pathoperti", lg = TRUE)
+```
+
+## Traitements
+
+```{r}
+#| label: tbl-pertimedic
+#| tbl-cap: pertinence de l'action de l'IDE selon la clinique
+
+tt |> 
+  dplyr::select(iecaraon:idmon, hydrothiazon, pertinence) |> 
+  janitor::remove_constant(na.rm = TRUE) |> 
+  tbl_summary(missing = "no",
+              by = pertinence) |>
+  modify_spanning_header(c("stat_1", "stat_2") ~ 
+                           "**Accord sur la pertinence**") |>
+  add_p() |> 
+  bold_p() |> 
+tabph() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur , 
+            nomsheet = "pertimedic")
+```
+
+# Critères secondaires
+
+## Hospitalisations & passages aux urgences
+
+Le faible nombre d'évènement rend toute analyse discutable.
+Les p-values observées ne semblent pas significatives. 
+
+```{r}
+#| label: tbl-rehosp
+#| tbl-cap: Réhospitalisation & passages aux urgences
+#| 
+zz <- pat |> 
+  mutate(hospit = case_when(
+    hospitonm1 == "Hospitalisation d'origine cardiaque" |
+      hospitonm3 == "Hospitalisation d'origine cardiaque" ~
+      "Hospitalisation d'origine cardiaque",
+    hospitonm1 == "Hospitalisation d'origine non cardiaque" |
+      hospitonm3 == "Hospitalisation d'origine non cardiaque" ~ 
+      "Hospitalisation d'origine non cardiaque",
+    .default = "Pas d'hospitalisation")) |> 
+  mutate(urgences = case_when(
+    urgonm1 == "Urgences d'origine cardiaque" |
+      urgonm3 == "Urgences d'origine cardiaque" ~
+      "Urgences d'origine cardiaque",
+    urgonm1 == "Urgences non cardiaque" |
+      urgonm3 == "Urgences non cardiaque" ~ 
+      "Urgences non cardiaque",
+    .default = "Pas de passage aux urgences")) |> 
+  mutate(deces = dcdm3) |> 
+  mutate(nbinterventions = intervnbrm1 + intervnbrm3)
+var_label(zz$deces) <- "Décès"
+var_label(zz$hospit) <- "Réhospitalisation"
+var_label(zz$urgences) <- "Passage aux urgences"
+var_label(zz$nbinterventions) <- "Nombre d'interventions déclenchées"
+zz |> 
+  dplyr::select(id, hospit, urgences,nbinterventions ,deces) 
+left_join(eval,zz, by = "id") |> 
+  dplyr::select(hospit, urgences, deces, pertinence, nbinterventions) |> 
+   tbl_summary(missing = "no", by = pertinence) |> 
+  add_p(test = ptest) |>
+    modify_spanning_header(c("stat_1", "stat_2") ~ 
+                           "**Accord sur la pertinence**") |>
+  bold_p() |>
+  tabph() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur ,
+            nomsheet = "rehosp")
+```
+
+## Évolution
+
+```{r}
+
+zz <- pat |> 
+  mutate(dnyha = nyham3 -nyha) |> 
+  mutate(dbnp = bnpm3 - bnp) |> 
+  dplyr::select(id, dnyha, dbnp)
+var_label(zz$dnyha) <- "Évolution NYHA"
+var_label(zz$dbnp) <- "Évolution BNP"
+
+
+zz |> 
+  left_join(eval,zz, by = "id") |> 
+  dplyr::select(dbnp, pertinence) |> 
+   tbl_summary(missing = "no", by = pertinence) |> 
+  add_p(test = ptest) |>
+    modify_spanning_header(c("stat_1", "stat_2") ~ 
+                           "**Accord sur la pertinence**") |>
+  bold_p() |>
+  tabph() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur ,
+            nomsheet = "evolbnp")
+
+```
+
+
+```{r}
+
+
+zz <- pat |> 
+  drop_na(nyha, nyham3) |> 
+  mutate(dnyha = as.factor(paste0(nyha,"->",nyham3))) |> 
+  mutate(aa = case_when(
+    dnyha %in% c("Classe I->Classe I", "Classe II->Classe II", "Classe III->Classe III") 
+    ~ "Stable",
+    dnyha %in% c("Classe II->Classe III") 
+    ~ "Dégradation",
+    dnyha %in% c("Classe II->Classe I", "Classe III->Classe I",
+                 "Classe III->Classe II", "Classe IV->Classe I",
+                 "Classe IV->Classe III") ~ "Amélioration",
+    .default = "Autre")) |> 
+  mutate(aa = as.factor(aa))
+var_label(zz$aa) <- "Évolution NYHA"
+
+zz |> 
+  left_join(eval,zz, by = "id") |> 
+  dplyr::select(aa, pertinence) |> 
+   tbl_summary(missing = "no", by = pertinence) |> 
+  add_p(test = ptest) |>
+    modify_spanning_header(c("stat_1", "stat_2") ~ 
+                           "**Accord sur la pertinence**") |>
+  bold_p() |>
+  tabph() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur ,
+            nomsheet = "evolnyha")
+```
+
+La pertinence de l'action de l'IDE ne semble pas influer
+sur l'évolution des patients.
+
+# Faisabilité
+
+```{r}
+#| label: tbl-faisab
+#| tbl-cap: Faisabilité
+
+
+zz <-  pat |> 
+  mutate(nbinterventions = intervnbrm1 + intervnbrm3) |>
+  mutate(bilans = bilannbrem1 + bilannbrem3) |> 
+  mutate(appels = appelnbrem1 + appeltotnbre) |>
+  dplyr::select(nbinterventions,bilans,appels) 
+var_label(zz$nbinterventions) <- 
+  "Nombre d'interventions déclenchées"
+var_label(zz$bilans) <- 
+  "Nombre de bilans réalisés"
+var_label(zz$appels) <- 
+  "Nombre d'appels par l'infirmière coordinatrice pour récupérations des bilans"
+zz |> 
+     tbl_summary(missing = "no") |> 
+  tabph() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur ,
+            nomsheet = "faisabilite") 
+
+```
+
