@@ -473,7 +473,10 @@ zz |>
 La pertinence de l'action de l'IDE ne semble pas influer
 sur l'évolution des patients.
 
-# Faisabilité
+## Faisabilité
+
+
+### Taux d’appel pour non réception du bilan ou pour inobservance des prescriptions biologiques par le patient
 
 ```{r}
 #| label: tbl-faisab
@@ -499,4 +502,25 @@ zz |>
             nomsheet = "faisabilite") 
 
 ```
+
+### Nombre de bilans
+
+```{r}
+#| label: tbl-nb-bilan
+#| tbl-cap: Nombre de bilans réalisés par patient
+
+pat |> 
+  mutate(nb_bilan = bilannbrem1 + bilannbrem3) |>
+  dplyr::select(nb_bilan) |>
+  tbl_summary(missing = "no") |> 
+    tabph() |>
+  modify_header(label ~ " ") |>
+  pexptabph(exp = expx, nomfich = classeur ,
+            nomsheet = "nb-bilan")
+```
+
+
+
+
+
 

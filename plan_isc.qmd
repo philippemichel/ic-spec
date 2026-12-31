@@ -25,9 +25,9 @@ nn <- floor(zz[[6]] * 1.1)+1
 ```
 
 
-Il s'agit d'une étude prospective non interventionnelle mono-centrique. Le risque \textalpha{} retenu est de 0,05 & la puissance de 0,8.
+Il s'agit d'une étude prospective non interventionnelle mono-centrique. Le risque $alpha$ retenu est de \num{0.05} & la puissance de \num{0.8}.
 
-Sauf indication contraire les données numériques seront présentées par leur moyenne & écart-type & comparées par des tests du t de Student si les conditions de normalité & d'égalité des variances sont remplies, sinon présentées par leur médiane avec les quartiles & comparées par des tests de Wilcoxon. Les données catégorielles seront présentées par par le nombre & le pourcentage avec son intervalle de confiance calculé par bootstrap & comparées par des tests du $\chi^2$. Des graphiques pourront être réalisés pour les variables ou tests importants. 
+Sauf indication contraire les données numériques seront présentées par leur moyenne & écart-type & comparées par des tests du t de Student si les conditions de normalité & d'égalité des variances sont remplies, sinon présentées par leur médiane avec les quartiles & comparées par des tests de Wilcoxon. Les données catégorielles seront présentées par par le nombre & le pourcentage avec son intervalle de confiance (calculé par bootstrap (méthode de Wilson) & comparées par des tests du $\chi^2$. Des graphiques pourront être réalisés pour les variables ou tests importants. 
 
 
 
@@ -105,38 +105,6 @@ L'évolution du taux de BNP& du score NYHA seront calculés.
 Le taux de non réception du bilan biologique avec les causes identifiées d'erreur seront rapportés.
 
 
-## Données de concordance
-
-Quelques modifications suggérées pour les items de concordance.
-
-\label{items}
-\renewcommand{\arraystretch}{1.5}
-\begin{table}[!h]
-\caption{Actions possibles}
-\label{items}
-\begin{tabular}{ll}
-\toprule
-Actions & Choix possibles\\
-\midrule
-Pas d'action & Oui / Non\\
-Appel téléphonique & Oui / Non\\
-Diurétiques& Majoration / Inchangé/ Diminution/ Arrêt\\
-Apports potassiques& Majoration / Inchangé/ Diminution/ Arrêt\\
-Prescription d'une biologie supplémentaire& Oui / Non\\
-Demande de télésurveillance& Oui / Non\\
-Diminution ou arrêt des IEC/ARAII/ARNI& Oui / Non\\
-Anti aldostérone& Majoration / Inchangé/ Diminution/ Arrêt\\
-Arrêt des ISGLT2& Oui / Non\\
-Diminution ou arrêt des bétabloquants& Oui / Non\\
-Orientation urgences& Oui / Non\\
-Orientation vers le médecin traitant& Oui / Non\\
-Cs semi urgente& Oui / Non\\
-Hospitalisation& Oui / Non\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\suppressfloats
 
 ## Technique {.appendix}
 
